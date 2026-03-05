@@ -1,15 +1,11 @@
 from flask import Flask, render_template, request, redirect, url_for
 import json
 import os
-import uuid
 
 app = Flask(__name__)
 
 # File to store blog posts
 BLOG_FILE = 'blog_posts.json'
-UPLOAD_FOLDER = 'static/uploads'
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # Load blog posts from file
 def load_blog_posts():
@@ -88,20 +84,6 @@ def get_google_fonts():
         "Dancing Script", "Pacifico", "Bitter", "Source Sans Pro", "Muli",
         "Work Sans", "Cabin", "Josefin Sans", "PT Sans", "Varela Round"
     ]
-
-@app.route('/upload_image', methods=['POST'])
-def upload_image():
-    if 'image' in request.files:
-        image = request.files['image']
-        if image:
-            image_filename = str(uuid.uuid4()) + os.path.splitext(image.filename)[1]
-            image_path = os.path.join(app.config['UPLOAD_FOLDER'], image_filename)
-            try:
-                image.save(image_path)
-                return {'location': url_for('static', filename='uploads/' + image_filename)}
-            except Exception as e:
-                return {'error': str(e)}
-    return {'error': 'No image found'}
 
 if __name__ == '__main__':
     app.run(debug=True)
