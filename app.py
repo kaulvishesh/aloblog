@@ -2,8 +2,33 @@ from flask import Flask, render_template, request, redirect, url_for
 import json
 import os
 import uuid
+import bleach
+from bleach.css_sanitizer import CSSSanitizer
 
 app = Flask(__name__)
+
+@app.template_filter('sanitize_html')
+def sanitize_html(content):
+    allowed_tags = [
+        'a', 'abbr', 'acronym', 'b', 'blockquote', 'code',
+        'em', 'i', 'li', 'ol', 'strong', 'ul',
+        'p', 'h1', 'h2', 'br', 'pre', 'span', 'u', 's', 'img'
+    ]
+    allowed_attributes = {
+        '*': ['class', 'style'],
+        'a': ['href', 'title', 'target', 'rel'],
+        'img': ['src', 'alt', 'width', 'height']
+    }
+    allowed_styles = [
+        'color', 'background-color', 'background', 'text-align'
+    ]
+    css_sanitizer = CSSSanitizer(allowed_css_properties=allowed_styles)
+    cleaner = bleach.sanitizer.Cleaner(
+        tags=allowed_tags,
+        attributes=allowed_attributes,
+        css_sanitizer=css_sanitizer
+    )
+    return cleaner.clean(content)
 
 # File to store blog posts
 BLOG_FILE = 'blog_posts.json'

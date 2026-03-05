@@ -52,7 +52,7 @@
                 ]
             }
         });
-        quill.root.innerHTML = {{ post.content|tojson|safe }};
+        quill.root.innerHTML = {{ post.content | sanitize_html | tojson | safe }};
         var form = document.querySelector('form');
         form.onsubmit = function() {
             document.getElementById('content').value = quill.root.innerHTML;
