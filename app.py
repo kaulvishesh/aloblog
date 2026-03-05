@@ -15,8 +15,12 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 def load_blog_posts():
     if os.path.exists(BLOG_FILE):
         with open(BLOG_FILE, 'r') as f:
-            return json.load(f)
-    return []
+            data = json.load(f)
+            if isinstance(data, list):
+                # Convert list to dict with uuid keys for backwards compatibility
+                return {str(uuid.uuid4()): post for post in data}
+            return data
+    return {}
 
 # Save blog posts to file
 def save_blog_posts(posts):
@@ -37,12 +41,13 @@ def write():
         content = request.form.get('content', '')
         font_family = request.form.get('font_family', 'Arial')
         background_color = request.form.get('background_color', '#ffffff')
-        blog_posts.append({
+        post_id = str(uuid.uuid4())
+        blog_posts[post_id] = {
             'title': title,
             'content': content,
             'font_family': font_family,
             'background_color': background_color
-        })
+        }
         save_blog_posts(blog_posts)
         return redirect(url_for('read'))
     return render_template('write.html', fonts=get_google_fonts())
@@ -51,17 +56,17 @@ def write():
 def read():
     return render_template('read.html', blog_posts=blog_posts)
 
-@app.route('/delete/<int:post_id>', methods=['POST'])
+@app.route('/delete/<post_id>', methods=['POST'])
 def delete_post(post_id):
     global blog_posts
-    if 0 <= post_id < len(blog_posts):
+    if post_id in blog_posts:
         del blog_posts[post_id]
         save_blog_posts(blog_posts)
     return redirect(url_for('read'))
 
-@app.route('/edit/<int:post_id>', methods=['GET', 'POST'])
+@app.route('/edit/<post_id>', methods=['GET', 'POST'])
 def edit_post(post_id):
-    if not (0 <= post_id < len(blog_posts)):
+    if post_id not in blog_posts:
         return redirect(url_for('read'))
     if request.method == 'POST':
         blog_posts[post_id]['title'] = request.form.get('title', '')
@@ -72,9 +77,9 @@ def edit_post(post_id):
         return redirect(url_for('read'))
     return render_template('edit.html', post=blog_posts[post_id], post_id=post_id, fonts=get_google_fonts())
 
-@app.route('/view/<int:post_id>')
+@app.route('/view/<post_id>')
 def view_post(post_id):
-    if 0 <= post_id < len(blog_posts):
+    if post_id in blog_posts:
         post = blog_posts[post_id]
         return render_template('view.html', post=post)
     return redirect(url_for('read'))

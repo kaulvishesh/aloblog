@@ -21,17 +21,17 @@
         <div class="container">
             <h2>Published Blogs</h2>
             {% if blog_posts %}
-                {% for post in blog_posts %}
+                {% for post_id, post in blog_posts.items() %}
                     <div class="card blog-post" style="background: {{ post.background_color }}">
                         <div class="blog-post-header">
                             <h3 style="font-family: {{ post.font_family }}">
-                                <a href="{{ url_for('view_post', post_id=loop.index0) }}" class="blog-link">{{ post.title }}</a>
+                                <a href="{{ url_for('view_post', post_id=post_id) }}" class="blog-link">{{ post.title }}</a>
                             </h3>
                             <div class="blog-actions">
-                                <form method="POST" action="{{ url_for('delete_post', post_id=loop.index0) }}" style="display:inline;">
+                                <form method="POST" action="{{ url_for('delete_post', post_id=post_id) }}" style="display:inline;">
                                     <button type="submit" class="icon-btn" title="Delete this blog"><i class="fa fa-trash"></i></button>
                                 </form>
-                                <a href="{{ url_for('edit_post', post_id=loop.index0) }}" class="icon-btn" title="Edit this blog"><i class="fa fa-pen"></i></a>
+                                <a href="{{ url_for('edit_post', post_id=post_id) }}" class="icon-btn" title="Edit this blog"><i class="fa fa-pen"></i></a>
                             </div>
                         </div>
                         <div class="blog-content" style="font-family: {{ post.font_family }}">{{ post.content | safe }}</div>
