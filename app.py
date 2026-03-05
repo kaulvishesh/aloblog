@@ -30,19 +30,18 @@ blog_posts = load_blog_posts()
 def index():
     return redirect(url_for('write'))
 
+def extract_post_data(default_bg_color='#ffffff'):
+    return {
+        'title': request.form.get('title', ''),
+        'content': request.form.get('content', ''),
+        'font_family': request.form.get('font_family', 'Arial'),
+        'background_color': request.form.get('background_color', default_bg_color)
+    }
+
 @app.route('/write', methods=['GET', 'POST'])
 def write():
     if request.method == 'POST':
-        title = request.form.get('title', '')
-        content = request.form.get('content', '')
-        font_family = request.form.get('font_family', 'Arial')
-        background_color = request.form.get('background_color', '#ffffff')
-        blog_posts.append({
-            'title': title,
-            'content': content,
-            'font_family': font_family,
-            'background_color': background_color
-        })
+        blog_posts.append(extract_post_data())
         save_blog_posts(blog_posts)
         return redirect(url_for('read'))
     return render_template('write.html', fonts=get_google_fonts())
@@ -64,10 +63,7 @@ def edit_post(post_id):
     if not (0 <= post_id < len(blog_posts)):
         return redirect(url_for('read'))
     if request.method == 'POST':
-        blog_posts[post_id]['title'] = request.form.get('title', '')
-        blog_posts[post_id]['content'] = request.form.get('content', '')
-        blog_posts[post_id]['font_family'] = request.form.get('font_family', 'Arial')
-        blog_posts[post_id]['background_color'] = request.form.get('background_color', '#222831')
+        blog_posts[post_id].update(extract_post_data(default_bg_color='#222831'))
         save_blog_posts(blog_posts)
         return redirect(url_for('read'))
     return render_template('edit.html', post=blog_posts[post_id], post_id=post_id, fonts=get_google_fonts())
