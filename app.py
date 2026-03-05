@@ -8,8 +8,14 @@ app = Flask(__name__)
 # File to store blog posts
 BLOG_FILE = 'blog_posts.json'
 UPLOAD_FOLDER = 'static/uploads'
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
+
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+def allowed_file(filename):
+    return '.' in filename and \
+           filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 # Load blog posts from file
 def load_blog_posts():
@@ -93,7 +99,10 @@ def get_google_fonts():
 def upload_image():
     if 'image' in request.files:
         image = request.files['image']
-        if image:
+        if image and image.filename != '':
+            if not allowed_file(image.filename):
+                return {'error': 'File type not allowed'}, 400
+
             image_filename = str(uuid.uuid4()) + os.path.splitext(image.filename)[1]
             image_path = os.path.join(app.config['UPLOAD_FOLDER'], image_filename)
             try:
