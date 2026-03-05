@@ -20,6 +20,7 @@ backcall==0.2.0
 bayesian-optimization==1.4.3
 beautifulsoup4==4.11.1
 bleach==5.0.1
+tinycss2==1.5.1
 blinker==1.9.0
 blosc2==2.4.0
 cachetools==5.4.0
