@@ -20,7 +20,7 @@
         <div class="container">
             <div class="card blog-post" style="background: {{ post.background_color }}">
                 <h2 style="font-family: {{ post.font_family }}">{{ post.title }}</h2>
-                <div class="blog-content" style="font-family: {{ post.font_family }}">{{ post.content | safe }}</div>
+                <div class="blog-content" style="font-family: {{ post.font_family }}">{{ post.content | sanitize | safe }}</div>
             </div>
             <a href="{{ url_for('read') }}" class="modern-btn" style="margin-top:1rem;">Back to All Blogs</a>
         </div>
