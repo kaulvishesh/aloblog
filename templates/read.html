@@ -12,14 +12,29 @@
         <div class="header-content">
             <span class="logo">🌙 AloBlog</span>
             <nav>
-                <a href="/write">Write</a>
-                <a href="/read">Read</a>
+                {% if session.get('username') %}
+                    <span style="margin-right: 15px;">Hi, {{ session['username'] }}!</span>
+                    <a href="/write">Write</a>
+                    <a href="/read">Read</a>
+                    <a href="/logout">Logout</a>
+                {% else %}
+                    <a href="/read">Read</a>
+                    <a href="/login">Login</a>
+                    <a href="/register">Register</a>
+                {% endif %}
             </nav>
         </div>
     </header>
     <main>
         <div class="container">
             <h2>Published Blogs</h2>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
             {% if blog_posts %}
                 {% for post in blog_posts %}
                     <div class="card blog-post" style="background: {{ post.background_color }}">
@@ -28,11 +43,16 @@
                                 <a href="{{ url_for('view_post', post_id=loop.index0) }}" class="blog-link">{{ post.title }}</a>
                             </h3>
                             <div class="blog-actions">
+                                {% if session.get('username') and session.get('username') == post.get('author') %}
                                 <form method="POST" action="{{ url_for('delete_post', post_id=loop.index0) }}" style="display:inline;">
                                     <button type="submit" class="icon-btn" title="Delete this blog"><i class="fa fa-trash"></i></button>
                                 </form>
                                 <a href="{{ url_for('edit_post', post_id=loop.index0) }}" class="icon-btn" title="Edit this blog"><i class="fa fa-pen"></i></a>
+                                {% endif %}
                             </div>
+                        </div>
+                        <div style="font-size: 0.8rem; opacity: 0.7; margin-bottom: 10px;">
+                            Author: {{ post.get('author', 'Anonymous') }}
                         </div>
                         <div class="blog-content" style="font-family: {{ post.font_family }}">{{ post.content | safe }}</div>
                     </div>

@@ -1,12 +1,15 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, session, flash
+from werkzeug.security import generate_password_hash, check_password_hash
 import json
 import os
 import uuid
 
 app = Flask(__name__)
+app.secret_key = os.environ.get('SECRET_KEY', 'default-dev-secret-key-123')
 
 # File to store blog posts
 BLOG_FILE = 'blog_posts.json'
+USERS_FILE = 'users.json'
 UPLOAD_FOLDER = 'static/uploads'
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -23,15 +26,64 @@ def save_blog_posts(posts):
     with open(BLOG_FILE, 'w') as f:
         json.dump(posts, f)
 
-# Initialize blog posts
+# Load users from file
+def load_users():
+    if os.path.exists(USERS_FILE):
+        with open(USERS_FILE, 'r') as f:
+            return json.load(f)
+    return {}
+
+# Save users to file
+def save_users(users):
+    with open(USERS_FILE, 'w') as f:
+        json.dump(users, f)
+
+# Initialize blog posts and users
 blog_posts = load_blog_posts()
+users = load_users()
 
 @app.route('/')
 def index():
-    return redirect(url_for('write'))
+    return redirect(url_for('read'))
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        if username in users:
+            flash('Username already exists.', 'error')
+            return redirect(url_for('register'))
+        users[username] = generate_password_hash(password)
+        save_users(users)
+        flash('Registration successful. Please log in.', 'success')
+        return redirect(url_for('login'))
+    return render_template('register.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        if username in users and check_password_hash(users[username], password):
+            session['username'] = username
+            flash('Logged in successfully.', 'success')
+            return redirect(url_for('read'))
+        flash('Invalid username or password.', 'error')
+        return redirect(url_for('login'))
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    session.pop('username', None)
+    flash('Logged out successfully.', 'success')
+    return redirect(url_for('read'))
 
 @app.route('/write', methods=['GET', 'POST'])
 def write():
+    if 'username' not in session:
+        flash('Please log in to write a post.', 'error')
+        return redirect(url_for('login'))
     if request.method == 'POST':
         title = request.form.get('title', '')
         content = request.form.get('content', '')
@@ -41,7 +93,8 @@ def write():
             'title': title,
             'content': content,
             'font_family': font_family,
-            'background_color': background_color
+            'background_color': background_color,
+            'author': session['username']
         })
         save_blog_posts(blog_posts)
         return redirect(url_for('read'))
@@ -49,19 +102,33 @@ def write():
 
 @app.route('/read')
 def read():
-    return render_template('read.html', blog_posts=blog_posts)
+    return render_template('read.html', blog_posts=blog_posts, current_user=session.get('username'))
 
 @app.route('/delete/<int:post_id>', methods=['POST'])
 def delete_post(post_id):
+    if 'username' not in session:
+        flash('Please log in to delete a post.', 'error')
+        return redirect(url_for('login'))
     global blog_posts
     if 0 <= post_id < len(blog_posts):
+        post = blog_posts[post_id]
+        if post.get('author') != session['username']:
+            flash('You are not authorized to delete this post.', 'error')
+            return redirect(url_for('read'))
         del blog_posts[post_id]
         save_blog_posts(blog_posts)
     return redirect(url_for('read'))
 
 @app.route('/edit/<int:post_id>', methods=['GET', 'POST'])
 def edit_post(post_id):
+    if 'username' not in session:
+        flash('Please log in to edit a post.', 'error')
+        return redirect(url_for('login'))
     if not (0 <= post_id < len(blog_posts)):
+        return redirect(url_for('read'))
+    post = blog_posts[post_id]
+    if post.get('author') != session['username']:
+        flash('You are not authorized to edit this post.', 'error')
         return redirect(url_for('read'))
     if request.method == 'POST':
         blog_posts[post_id]['title'] = request.form.get('title', '')
@@ -70,7 +137,7 @@ def edit_post(post_id):
         blog_posts[post_id]['background_color'] = request.form.get('background_color', '#222831')
         save_blog_posts(blog_posts)
         return redirect(url_for('read'))
-    return render_template('edit.html', post=blog_posts[post_id], post_id=post_id, fonts=get_google_fonts())
+    return render_template('edit.html', post=post, post_id=post_id, fonts=get_google_fonts())
 
 @app.route('/view/<int:post_id>')
 def view_post(post_id):
