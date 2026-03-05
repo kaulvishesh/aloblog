@@ -1,9 +1,26 @@
 from flask import Flask, render_template, request, redirect, url_for
+from markupsafe import Markup
 import json
 import os
 import uuid
+import bleach
+import bleach.css_sanitizer
 
 app = Flask(__name__)
+
+def clean_html(content):
+    tags = list(bleach.sanitizer.ALLOWED_TAGS) + ['p', 'br', 'strong', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ol', 'ul', 'li', 'a', 'img', 'span']
+    attributes = {
+        '*': ['class', 'style'],
+        'a': ['href', 'target', 'rel'],
+        'img': ['src', 'alt', 'width', 'height']
+    }
+    protocols = list(bleach.sanitizer.ALLOWED_PROTOCOLS) + ['data']
+    css_sanitizer = bleach.css_sanitizer.CSSSanitizer(allowed_css_properties=['color', 'background-color', 'text-align', 'background'])
+    cleaned = bleach.clean(content, tags=tags, attributes=attributes, protocols=protocols, css_sanitizer=css_sanitizer)
+    return Markup(cleaned)
+
+app.jinja_env.filters['clean_html'] = clean_html
 
 # File to store blog posts
 BLOG_FILE = 'blog_posts.json'
